@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>the loop · compiled spec</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#x21bb;</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0b0e;
+    --panel:#10131a;
+    --panel2:#0d1016;
+    --line:#1e2430;
+    --line2:#2a3244;
+    --ink:#e8e4d8;
+    --dim:#8b93a3;
+    --faint:#5a6172;
+    --amber:#f0b03c;
+    --amber-dim:#8a6a2c;
+    --cyan:#7cd6e8;
+    --violet:#a99cf2;
+    --orange:#f08a5c;
+    --green:#88d99a;
+    --red:#e8646b;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+    --disp:'Bricolage Grotesque','IBM Plex Mono',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--mono);
+    font-size:14px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(240,176,60,.05), transparent),
+      repeating-linear-gradient(0deg, transparent 0 47px, rgba(120,140,180,.04) 47px 48px),
+      repeating-linear-gradient(90deg, transparent 0 47px, rgba(120,140,180,.04) 47px 48px);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;z-index:9;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .04 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px 120px}
+
+  /* ---------- reveal ---------- */
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .r{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+  .r1{animation-delay:.05s}.r2{animation-delay:.15s}.r3{animation-delay:.25s}
+  .r4{animation-delay:.35s}.r5{animation-delay:.45s}.r6{animation-delay:.55s}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---------- header ---------- */
+  header{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center;padding:72px 0 48px}
+  .eyebrow{color:var(--faint);font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:18px}
+  .eyebrow b{color:var(--amber);font-weight:500}
+  h1{
+    font-family:var(--disp);font-weight:750;font-size:clamp(52px,8vw,92px);
+    line-height:.95;letter-spacing:-.02em;color:var(--ink);
+  }
+  h1 em{font-style:normal;color:var(--amber)}
+  .sub{margin-top:22px;color:var(--dim);max-width:52ch}
+  .sub b{color:var(--ink);font-weight:500}
+  .statline{margin-top:26px;display:flex;gap:26px;flex-wrap:wrap;color:var(--faint);font-size:12px}
+  .statline span b{display:block;color:var(--ink);font-size:22px;font-family:var(--disp);font-weight:700}
+
+  /* ---------- ring ---------- */
+  .ringbox{position:relative}
+  .ring-legend{display:flex;gap:14px;justify-content:center;margin-top:6px;font-size:10px;color:var(--faint);letter-spacing:.08em;text-transform:uppercase;flex-wrap:wrap}
+  .ring-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  @keyframes spin-dash{to{stroke-dashoffset:-360}}
+  .flow{animation:spin-dash 24s linear infinite}
+
+  /* ---------- sections ---------- */
+  section{margin-top:90px}
+  .sec-head{display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:30px}
+  .sec-head .n{color:var(--amber);font-size:12px;letter-spacing:.15em}
+  .sec-head h2{font-family:var(--disp);font-weight:700;font-size:26px;letter-spacing:-.01em}
+  .sec-head p{margin-left:auto;color:var(--faint);font-size:12px;text-align:right;max-width:34ch}
+
+  /* ---------- authority ---------- */
+  .auth{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  .auth .lvl{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px 20px 16px;position:relative;overflow:hidden}
+  .auth .lvl::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+  .auth .lvl .tag{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--c)}
+  .auth .lvl h3{font-family:var(--disp);font-size:22px;font-weight:700;margin:6px 0 4px}
+  .auth .lvl p{color:var(--dim);font-size:12.5px}
+  .auth .lvl .bar{height:6px;border-radius:3px;background:var(--c);margin-top:16px;opacity:.85}
+  .auth-note{margin-top:14px;color:var(--faint);font-size:12px}
+  .auth-note b{color:var(--amber);font-weight:500}
+
+  /* ---------- rail ---------- */
+  .rail{position:relative}
+  .rail::before{content:"";position:absolute;left:37px;top:10px;bottom:10px;width:1px;background:linear-gradient(var(--line2),var(--line))}
+  .stage{
+    position:relative;display:grid;grid-template-columns:76px 1fr;gap:0;
+    padding:16px 0;
+  }
+  .stage .num{
+    position:relative;z-index:2;width:76px;display:flex;align-items:flex-start;justify-content:flex-start;padding-left:12px;
+  }
+  .stage .num i{
+    font-style:normal;display:inline-flex;align-items:center;justify-content:center;
+    width:50px;height:34px;border:1px solid var(--line2);border-radius:5px;background:var(--panel2);
+    font-family:var(--disp);font-weight:700;font-size:16px;color:var(--dim);
+  }
+  .stage .body{
+    background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 20px 14px;
+    transition:border-color .2s, transform .2s;
+  }
+  .stage:hover .body{border-color:var(--line2);transform:translateX(2px)}
+  .stage h3{font-family:var(--disp);font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .stage h3 .ph{font-family:var(--mono);font-weight:500;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;padding:3px 8px;border-radius:3px;border:1px solid}
+  .stage p{color:var(--dim);font-size:12.5px;margin-top:6px;max-width:78ch}
+  .stage p b{color:var(--ink);font-weight:500}
+  .chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .chip{font-size:10px;letter-spacing:.06em;padding:2px 7px;border-radius:3px;border:1px solid var(--line2);color:var(--faint)}
+  .chip.w{border-color:var(--amber-dim);color:var(--amber);background:rgba(240,176,60,.06)}
+  .chip.halt{border-color:var(--red);color:var(--red);background:rgba(232,100,107,.07)}
+  .stage.new .body{border-color:var(--amber-dim);background:linear-gradient(rgba(240,176,60,.05),rgba(240,176,60,.02)),var(--panel)}
+  .stage.new .num i{border-color:var(--amber-dim);color:var(--amber);background:rgba(240,176,60,.08)}
+  .newtag{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);border:1px solid var(--amber-dim);border-radius:3px;padding:3px 8px}
+  .ph.sense{color:var(--cyan);border-color:rgba(124,214,232,.4)}
+  .ph.orient{color:var(--violet);border-color:rgba(169,156,242,.4)}
+  .ph.map{color:var(--amber);border-color:rgba(240,176,60,.4)}
+  .ph.act{color:var(--orange);border-color:rgba(240,138,92,.4)}
+  .ph.close{color:var(--green);border-color:rgba(136,217,154,.4)}
+  .rail-legend{margin:14px 0 0 76px;font-size:11px;color:var(--faint)}
+  .rail-legend .chip{margin:0 4px}
+
+  /* ---------- exec model ---------- */
+  .exec{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:22px}
+  .panel h3{font-family:var(--disp);font-weight:700;font-size:17px;margin-bottom:6px}
+  .panel>p{color:var(--dim);font-size:12.5px;max-width:60ch}
+  .panel p b{color:var(--ink);font-weight:500}
+  .dag{margin-top:16px;width:100%;height:auto}
+  .exec-notes{display:grid;gap:12px;margin-top:16px}
+  .exec-notes .row{display:grid;grid-template-columns:14px 1fr;gap:12px;font-size:12.5px;color:var(--dim)}
+  .exec-notes .row i{margin-top:5px;width:8px;height:8px;border-radius:50%;background:var(--amber);display:block}
+  .exec-notes .row.c i{background:var(--cyan)} .exec-notes .row.g i{background:var(--green)} .exec-notes .row.r i{background:var(--red)}
+  .exec-notes b{color:var(--ink);font-weight:500}
+
+  /* ---------- ledger ---------- */
+  .ledger{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .layer{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;position:relative;transition:border-color .2s,transform .2s}
+  .layer:hover{border-color:var(--line2);transform:translateY(-2px)}
+  .layer .lid{font-size:11px;color:var(--amber);letter-spacing:.1em}
+  .layer h3{font-family:var(--disp);font-weight:700;font-size:18px;margin:2px 0 6px}
+  .layer p{color:var(--dim);font-size:12px}
+  .layer .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}
+  .layer .tags span{font-size:9.5px;letter-spacing:.05em;padding:2px 6px;border-radius:3px;border:1px solid var(--line2);color:var(--faint)}
+  .layer .tags span.hot{border-color:var(--amber-dim);color:var(--amber)}
+  .layer .tags span.lock{border-color:rgba(232,100,107,.5);color:var(--red)}
+  .layer.pinned{border-color:var(--amber-dim);background:linear-gradient(rgba(240,176,60,.05),transparent),var(--panel)}
+
+  /* ---------- subsystems ---------- */
+  .subs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .sub-card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:22px}
+  .sub-card .k{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--c,var(--amber));display:flex;align-items:center;gap:8px}
+  .sub-card h3{font-family:var(--disp);font-weight:700;font-size:19px;margin:4px 0 8px}
+  .sub-card>p{color:var(--dim);font-size:12.5px}
+  .sub-card p b{color:var(--ink);font-weight:500}
+  .lifecycle{display:flex;align-items:center;gap:6px;margin:14px 0 4px;flex-wrap:wrap}
+  .lifecycle span{font-size:10.5px;padding:4px 9px;border:1px solid var(--line2);border-radius:99px;color:var(--dim)}
+  .lifecycle i{color:var(--faint);font-style:normal;font-size:10px}
+  .inv{margin-top:12px;display:grid;gap:8px}
+  .inv div{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:12px;color:var(--dim)}
+  .inv div b{color:var(--red);font-weight:600;font-size:11px}
+  .inv div span b{color:var(--ink);font-weight:500;font-size:12px}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  .live{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;animation:pulse 1.6s ease-in-out infinite}
+  .fixes{margin-top:12px;display:grid;gap:8px}
+  .fixes div{display:grid;grid-template-columns:auto 1fr;gap:10px;font-size:12px;color:var(--dim)}
+  .fixes div b{color:var(--cyan);font-weight:500;font-size:11px;letter-spacing:.05em;white-space:nowrap}
+  .fixes div span b{color:var(--ink)}
+  .sub-card.wide{grid-column:1/-1}
+  .sub-card.wide .fixes{grid-template-columns:1fr 1fr;column-gap:24px}
+  .sub-card.wide .fixes div b{color:var(--violet)}
+  @media(max-width:900px){.sub-card.wide .fixes{grid-template-columns:1fr}}
+
+  /* ---------- modes ---------- */
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .mode{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:22px}
+  .mode.auto{border-color:var(--amber-dim);background:linear-gradient(rgba(240,176,60,.06),transparent 60%),var(--panel)}
+  .mode .k{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+  .mode.auto .k{color:var(--amber)}
+  .mode h3{font-family:var(--disp);font-weight:700;font-size:22px;margin:4px 0 10px}
+  .mode ul{list-style:none;display:grid;gap:9px}
+  .mode li{display:grid;grid-template-columns:16px 1fr;gap:8px;font-size:12.5px;color:var(--dim)}
+  .mode li i{font-style:normal;color:var(--faint)}
+  .mode.auto li i{color:var(--amber)}
+  .mode li b{color:var(--ink);font-weight:500}
+  .fanout{grid-column:1/-1;background:var(--panel2);border:1px dashed var(--line2);border-radius:6px;padding:20px 22px}
+  .fanout h4{font-family:var(--disp);font-size:15px;font-weight:700;margin-bottom:10px}
+  .fan-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.5px}
+  .fan-row .atom{padding:6px 12px;border:1px solid var(--ink);border-radius:4px;color:var(--ink);background:var(--panel)}
+  .fan-row .arrow{color:var(--amber)}
+  .fan-row .d{padding:5px 10px;border:1px solid var(--amber-dim);border-radius:4px;color:var(--amber);background:rgba(240,176,60,.05)}
+  .fan-row .x{padding:5px 10px;border:1px dashed var(--line2);border-radius:4px;color:var(--faint);text-decoration:line-through}
+  .fanout p{margin-top:12px;color:var(--faint);font-size:11.5px}
+  .fanout p b{color:var(--ink);font-weight:500}
+
+  /* ---------- decisions ---------- */
+  .decisions{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .dec{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--red);border-radius:6px;padding:18px 20px}
+  .dec .q{color:var(--red);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+  .dec h3{font-family:var(--disp);font-weight:700;font-size:16px;margin:4px 0 6px}
+  .dec p{color:var(--dim);font-size:12px}
+  .dec .default{margin-top:10px;font-size:11px;color:var(--green)}
+  .dec .default b{font-weight:600}
+
+  .dec.fix{border-left-color:var(--green)}
+  .dec.fix .q{color:var(--green)}
+  .dec.fix .default{color:var(--dim)}
+  .dec.fix .default b{color:var(--green)}
+
+  /* ---------- text spec ---------- */
+  .specbox{background:var(--panel2);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .specbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .specbar span{font-size:11px;color:var(--faint);letter-spacing:.08em}
+  #copyBtn{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--amber);background:rgba(240,176,60,.08);border:1px solid var(--amber-dim);border-radius:4px;padding:7px 14px;cursor:pointer;transition:all .2s}
+  #copyBtn:hover{background:rgba(240,176,60,.16)}
+  #copyBtn.ok{color:var(--green);border-color:var(--green);background:rgba(136,217,154,.08)}
+  .specbox pre{padding:20px 22px;font-size:11.5px;line-height:1.62;color:var(--dim);overflow:auto;max-height:560px}
+
+  footer{margin-top:100px;border-top:1px solid var(--line);padding-top:20px;color:var(--faint);font-size:11px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+  @media(max-width:900px){
+    header{grid-template-columns:1fr}
+    .ringbox{display:none}
+    .auth,.exec,.subs,.modes,.decisions,.ledger{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="r r1">
+      <div class="eyebrow">compiled <b>2026-07-15</b> · revised after outside review · single source page</div>
+      <h1>the <em>loop</em></h1>
+      <p class="sub">one request in, one verified loop out. <b>twelve stages</b> around a <b>nine-layer ledger</b>, carrying seven additions: parallel execution, skills, live tracking, auto mode, token discipline, self-update, and the portal contract.</p>
+      <div class="statline">
+        <span><b>12</b>stages</span>
+        <span><b>9</b>ledger layers</span>
+        <span><b>2</b>new sub-stages</span>
+        <span><b>5</b>subsystems</span>
+        <span><b>4</b>failure edges</span>
+        <span><b>5</b>decisions, defaulted</span>
+      </div>
+    </div>
+    <div class="ringbox r r2">
+      <svg width="420" height="420" viewBox="0 0 420 420" fill="none" aria-label="the twelve-stage loop">
+        <defs><marker id="redarr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#e8646b"/></marker></defs>
+        <circle cx="210" cy="210" r="150" stroke="#1e2430" stroke-width="1.5"/>
+        <circle class="flow" cx="210" cy="210" r="150" stroke="#3a4356" stroke-width="1.5" pathLength="360" stroke-dasharray="1 5" transform="rotate(-90 210 210)"/>
+        <!-- phase arcs, r=166, pathLength 360, rotated so 0 = top -->
+        <g transform="rotate(-90 210 210)" stroke-width="5" stroke-linecap="round" fill="none">
+          <circle cx="210" cy="210" r="166" stroke="#7cd6e8" pathLength="360" stroke-dasharray="52 308" stroke-dashoffset="11" opacity=".85"/>
+          <circle cx="210" cy="210" r="166" stroke="#a99cf2" pathLength="360" stroke-dasharray="112 248" stroke-dashoffset="-49" opacity=".85"/>
+          <circle cx="210" cy="210" r="166" stroke="#f0b03c" pathLength="360" stroke-dasharray="82 278" stroke-dashoffset="-169" opacity=".9"/>
+          <circle cx="210" cy="210" r="166" stroke="#f08a5c" pathLength="360" stroke-dasharray="22 338" stroke-dashoffset="-259" opacity=".9"/>
+          <circle cx="210" cy="210" r="166" stroke="#88d99a" pathLength="360" stroke-dasharray="52 308" stroke-dashoffset="-289" opacity=".85"/>
+        </g>
+        <!-- stage nodes -->
+        <g font-family="IBM Plex Mono,monospace" font-size="12" font-weight="600" text-anchor="middle">
+          <g><circle cx="210" cy="60"  r="15" fill="#10131a" stroke="#7cd6e8"/><text x="210" y="64" fill="#7cd6e8">1</text></g>
+          <g><circle cx="285" cy="80"  r="15" fill="#10131a" stroke="#7cd6e8"/><text x="285" y="84" fill="#7cd6e8">2</text></g>
+          <g><circle cx="340" cy="135" r="15" fill="#10131a" stroke="#a99cf2"/><text x="340" y="139" fill="#a99cf2">3</text></g>
+          <g><circle cx="360" cy="210" r="15" fill="#10131a" stroke="#a99cf2"/><text x="360" y="214" fill="#a99cf2">4</text></g>
+          <g><circle cx="340" cy="285" r="15" fill="#10131a" stroke="#a99cf2"/><text x="340" y="289" fill="#a99cf2">5</text></g>
+          <g><circle cx="285" cy="340" r="15" fill="#10131a" stroke="#a99cf2"/><text x="285" y="344" fill="#a99cf2">6</text></g>
+          <g><circle cx="210" cy="360" r="15" fill="#10131a" stroke="#f0b03c"/><text x="210" y="364" fill="#f0b03c">7</text></g>
+          <g><circle cx="135" cy="340" r="15" fill="#10131a" stroke="#f0b03c"/><text x="135" y="344" fill="#f0b03c">8</text></g>
+          <g><circle cx="80"  cy="285" r="15" fill="#10131a" stroke="#f0b03c"/><text x="80"  y="289" fill="#f0b03c">9</text></g>
+          <g><circle cx="60"  cy="210" r="15" fill="#10131a" stroke="#f08a5c"/><text x="60"  y="214" fill="#f08a5c">10</text></g>
+          <g><circle cx="80"  cy="135" r="15" fill="#10131a" stroke="#88d99a"/><text x="80"  y="139" fill="#88d99a">11</text></g>
+          <g><circle cx="135" cy="80"  r="15" fill="#10131a" stroke="#88d99a"/><text x="135" y="84" fill="#88d99a">12</text></g>
+        </g>
+        <!-- new sub-stage diamonds, both between 7 and 8 -->
+        <g>
+          <rect x="178.5" y="352.5" width="11" height="11" rx="2" transform="rotate(45 184 358)" fill="#0a0b0e" stroke="#f0b03c"/>
+          <rect x="153.5" y="345.5" width="11" height="11" rx="2" transform="rotate(45 159 351)" fill="#0a0b0e" stroke="#f0b03c"/>
+          <text x="162" y="398" font-family="IBM Plex Mono" font-size="9.5" fill="#f0b03c" text-anchor="middle">skills &#183; fan-out</text>
+        </g>
+        <!-- verify-fail back-edge, 11 to 10 -->
+        <g>
+          <path d="M 88 150 Q 118 178 76 194" stroke="#e8646b" stroke-width="1.4" stroke-dasharray="4 3" fill="none" marker-end="url(#redarr)"/>
+          <text x="134" y="184" font-family="IBM Plex Mono" font-size="8.5" fill="#e8646b" text-anchor="middle">verify fail</text>
+        </g>
+        <g text-anchor="middle" font-family="IBM Plex Mono,monospace">
+          <text x="210" y="200" fill="#8b93a3" font-size="11" letter-spacing="2">ONE REQUEST</text>
+          <text x="210" y="222" fill="#5a6172" font-size="10">= one loop, checkpointed</text>
+          <text x="210" y="243" fill="#5a6172" font-size="10">around the ledger</text>
+        </g>
+      </svg>
+      <div class="ring-legend">
+        <span><i style="background:#7cd6e8"></i>sense</span>
+        <span><i style="background:#a99cf2"></i>orient</span>
+        <span><i style="background:#f0b03c"></i>map</span>
+        <span><i style="background:#f08a5c"></i>act</span>
+        <span><i style="background:#88d99a"></i>close</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- authority -->
+  <section class="r r3">
+    <div class="sec-head"><span class="n">01</span><h2>the authority gradient</h2><p>who decides what, top to bottom. nothing reaches up.</p></div>
+    <div class="auth">
+      <div class="lvl" style="--c:var(--cyan)">
+        <span class="tag">level 1 · the prompt</span>
+        <h3>sets the goal</h3>
+        <p>what should exist when the loop ends. only Hunter writes this level.</p>
+        <div class="bar" style="width:100%"></div>
+      </div>
+      <div class="lvl" style="--c:var(--amber)">
+        <span class="tag">level 2 · the mode</span>
+        <h3>sets how complete</h3>
+        <p>auto or manual. how far each change is carried toward done.</p>
+        <div class="bar" style="width:66%"></div>
+      </div>
+      <div class="lvl" style="--c:var(--green)">
+        <span class="tag">level 3 · the skill</span>
+        <h3>sets how</h3>
+        <p>the procedure that does the work. it exposes a menu, it never chooses.</p>
+        <div class="bar" style="width:33%"></div>
+      </div>
+    </div>
+    <p class="auth-note">this ordering is the safety rule: <b>skills sit at the bottom, so they can't redirect the prompt, change the mode, or queue their own work.</b> the menu belongs to the skill, the choice belongs to the mode, the goal belongs to you.</p>
+  </section>
+
+  <!-- stages -->
+  <section class="r r4">
+    <div class="sec-head"><span class="n">02</span><h2>the twelve stages</h2><p>plus two new sub-stages, marked in amber. every stage checkpoints.</p></div>
+    <div class="rail">
+
+      <div class="stage"><div class="num"><i>1</i></div><div class="body">
+        <h3>boot <span class="ph sense">sense</span></h3>
+        <p>start the session registry. with parallel execution it tracks <b>N workers</b>, each with its own heartbeat and transcript. <b>heartbeat loss is an event the scheduler consumes</b>, not decoration. after a crash, boot is a <b>sweep, not a reconnection</b>: every heartbeat is stale by definition, so trust only the log and the journals. finished journals get committed, unfinished atoms get re-dispatched to fresh workers, dead workers stay dead. nothing on the agent side ever phones home.</p>
+        <div class="chips"><span class="chip w">registry</span><span class="chip">heartbeats &#8594; events</span></div>
+      </div></div>
+
+      <div class="stage"><div class="num"><i>2</i></div><div class="body">
+        <h3>load <span class="ph sense">sense</span></h3>
+        <p><b>scoped, not full.</b> pin Rules (L3) always, it's the law and it's small. for everything else, load a cheap index and hydrate full entries only for layers an atom actually targets.</p>
+        <div class="chips"><span class="chip w">L3 pinned</span><span class="chip">index of L1-L9</span></div>
+      </div></div>
+
+      <div class="stage"><div class="num"><i>3</i></div><div class="body">
+        <h3>intent <span class="ph orient">orient</span></h3>
+        <p>read the request against Truth (L1): what is this actually asking for, in terms of the goals already on record.</p>
+        <div class="chips"><span class="chip">L1</span></div>
+      </div></div>
+
+      <div class="stage"><div class="num"><i>4</i></div><div class="body">
+        <h3>mode <span class="ph orient">orient</span></h3>
+        <p>classify the request: <b>new / update / resume / question / answer</b>. answer is the fifth class the halt gate needs: whenever pending_input is set, the reply is carried straight back to the stage 9 gate instead of being re-atomized as a brand new goal. a bare "yes, go ahead" now has a home.</p>
+        <div class="chips"><span class="chip">request</span><span class="chip">pending_input</span></div>
+      </div></div>
+
+      <div class="stage"><div class="num"><i>5</i></div><div class="body">
+        <h3>flags <span class="ph orient">orient</span></h3>
+        <p>directive scan. <b>auto vs manual is caught here</b>: the default lives in Rules (L3), a per-request flag overrides it. config with override, same as everything else.</p>
+        <div class="chips"><span class="chip">L3 defaults</span><span class="chip w">mode set</span></div>
+      </div></div>
+
+      <div class="stage"><div class="num"><i>6</i></div><div class="body">
+        <h3>atomize <span class="ph orient">orient</span></h3>
+        <p>break the request into atoms. atoms are not a list, they're a <b>graph waiting to be discovered</b>, stage 8 finds the edges.</p>
+        <div class="chips"><span class="chip w">atoms</span></div>
+      </div></div>
+
+      <div class="stage"><div class="num"><i>7</i></div><div class="body">
+        <h3>map <span class="ph map">map</span></h3>
+        <p>resolve exact targets per atom: pages (L2), tables (L6), functions and services (L5). write the target list next to each atom. <b>new atoms reserve their intended paths as claimed targets</b>, so a file that doesn't exist yet can still collide with another atom trying to create it.</p>
+        <div class="chips"><span class="chip">L2</span><span class="chip">L5</span><span class="chip">L6</span><span class="chip w">targets</span><span class="chip w">claims</span></div>
+      </div></div>
+
+      <div class="stage new"><div class="num"><i>7.5</i></div><div class="body">
+        <h3>resolve skills <span class="newtag">new</span></h3>
+        <p>match each atom to its <b>pinned skill(s)</b> from L5. several can apply to one atom, don't stop at the first. deterministic: the pin decides, never "today's best". the skill body loads only into the worker that uses it.</p>
+        <div class="chips"><span class="chip">L5 pins</span><span class="chip w">atom &#8594; skill binding</span></div>
+      </div></div>
+
+      <div class="stage new"><div class="num"><i>7.8</i></div><div class="body">
+        <h3>auto fan-out <span class="newtag">new</span></h3>
+        <p>in auto mode, expand each atom into the <b>completeness dimensions its skills declare</b>: breakpoints, orientation, PWA, app parity for UI; migration, rollback, index for data. filtered by project type (L9), so "if applicable" is real. this runs <b>before the graph is computed</b>, so derived atoms get real edges like everything else. dimensions carry canonical target paths from the skill declaration, so the shared-target hoist keys on paths, never on free strings.</p>
+        <div class="chips"><span class="chip">skill menus</span><span class="chip">L9 filter</span><span class="chip w">derived atoms</span></div>
+      </div></div>
+
+      <div class="stage"><div class="num"><i>8</i></div><div class="body">
+        <h3>conflict-detect &#8594; graph <span class="ph map">map</span></h3>
+        <p>the shared-target scan runs over the <b>full atom set, core plus derived</b>, and emits edges in the execution graph. targets are tagged read vs write: two reads parallelize, read-after-write orders. <b>undeclared shared writes are covered</b>: skills declare their side-effect targets (lockfiles, generated files, barrel files), L9 keeps a shared-artifact list that is auto-added to write sets, and the paths new atoms claimed at stage 7 collide here like any other target. plus the history checks: reversed decisions (L4), past breakage (L8), and the three workflow audits against L2.</p>
+        <div class="chips"><span class="chip">L2</span><span class="chip">L4</span><span class="chip">L5</span><span class="chip">L6</span><span class="chip">L8</span><span class="chip">L9 shared artifacts</span><span class="chip w">graph edges</span><span class="chip w">restructure proposals</span></div>
+      </div></div>
+
+      <div class="stage"><div class="num"><i>9</i></div><div class="body">
+        <h3>reconcile <span class="ph map">map</span></h3>
+        <p>one checklist out: goals, atoms, targets, conflicts, active rules, carryovers, reversed-decision warnings, open questions. then halt for input. a <b>cycle in the graph is an unschedulable conflict</b> and halts here too. <b>every halt pushes a notification</b>, so halted never looks like crashed on an overnight run. answers come back through stage 4's answer class and rejoin right here, not at the top: approvals as-is, edits back through map and conflict-detect first. resolved guesses leave L7, confirmed changes land in L4.</p>
+        <div class="chips"><span class="chip halt">halt gate</span><span class="chip">push on halt</span><span class="chip">answers rejoin here</span><span class="chip w">L4</span><span class="chip w">L7</span></div>
+      </div></div>
+
+      <div class="stage"><div class="num"><i>10</i></div><div class="body">
+        <h3>execute <span class="ph act">act</span></h3>
+        <p>not a loop anymore, a <b>scheduler</b>. build the DAG from stage 8, cycle-check, then run independent atoms concurrently across the worker pool. each worker gets a thin slice: its targets, the pinned rules, its skill. never the whole ledger. <b>dispatch is write-ahead</b>: the log records "dispatched" before a worker starts, so a compacted or restarted orchestrator sees in-flight atoms and never double-runs them. dispatch and start are separate events, so a queued worker never reads as a dead one. workers write results to per-worker journals and <b>only the orchestrator commits to the log</b>. a heartbeat silent past its timeout marks the atom failed: siblings keep running, dependents block, the run closes partial at the gate.</p>
+        <div class="chips"><span class="chip">slices</span><span class="chip w">write-ahead dispatch</span><span class="chip w">artifacts</span><span class="chip w">frontier checkpoints</span><span class="chip halt">timeout &#8594; atom failed</span></div>
+      </div></div>
+
+      <div class="stage"><div class="num"><i>11</i></div><div class="body">
+        <h3>verify + write-back <span class="ph close">close</span></h3>
+        <p>assert every atom done or explicitly deferred, every rule honored. <b>auto mode asserts every declared dimension closed</b>, that's what gives done teeth. <b>verify-fail is a defined edge, not an improvisation</b>: the atom routes back to stage 10 carrying a per-atom counter keyed on a normalized error fingerprint (timestamps, paths, line numbers stripped). re-seeing any earlier fingerprint counts as a repeat, so fix-A-breaks-B oscillation trips the cap too. cap hit means the atom is blocked and routed to the gate. failures are sorted <b>env vs procedure before telemetry</b>, so an outage never demotes a good skill. concurrent results merge into one ledger: two workers on the same file is a conflict to resolve, never last-writer-wins. write-back is diffs, not rewrites.</p>
+        <div class="chips"><span class="chip halt">fail edge &#8594; stage 10</span><span class="chip">fingerprint counter</span><span class="chip w">L1 L2 L4 L5 L6 L7 L8 L9 diffs</span><span class="chip w">skill telemetry</span></div>
+      </div></div>
+
+      <div class="stage"><div class="num"><i>12</i></div><div class="body">
+        <h3>status report <span class="ph close">close</span></h3>
+        <p>goals, what changed this loop, open and blocked items, unresolved questions, next suggested move. then <b>compaction</b>, which fires between loops, on halt entry, and on size thresholds, so a stalled loop still compacts. old decisions, resolved questions, and closed errors fold into summaries; the checkpoint log folds into snapshot + tail.</p>
+        <div class="chips"><span class="chip w">report</span><span class="chip">pending_input cleared</span></div>
+      </div></div>
+
+    </div>
+    <p class="rail-legend">chips: <span class="chip">reads</span> <span class="chip w">writes</span> <span class="chip halt">halts</span></p>
+  </section>
+
+  <!-- execution model -->
+  <section class="r r5">
+    <div class="sec-head"><span class="n">03</span><h2>the execution model</h2><p>stage 8 already computed the graph. stage 10 just schedules it.</p></div>
+    <div class="exec">
+      <div class="panel">
+        <h3>atoms are a DAG, not a list</h3>
+        <p>disjoint target sets run together. shared targets order by read/write. this example: A and B share nothing, C reads what A writes, D waits on both branches.</p>
+        <svg class="dag" viewBox="0 0 620 240" fill="none" font-family="IBM Plex Mono,monospace">
+          <defs>
+            <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#5a6172"/></marker>
+          </defs>
+          <!-- worker lanes -->
+          <g stroke="#1e2430" stroke-dasharray="3 5">
+            <line x1="20" y1="70" x2="600" y2="70"/>
+            <line x1="20" y1="170" x2="600" y2="170"/>
+          </g>
+          <g font-size="9" fill="#5a6172">
+            <text x="22" y="60">worker 1</text>
+            <text x="22" y="160">worker 2</text>
+          </g>
+          <!-- nodes -->
+          <g font-size="12" font-weight="600" text-anchor="middle">
+            <rect x="90" y="48" width="90" height="44" rx="5" fill="#10131a" stroke="#f0b03c"/><text x="135" y="67" fill="#e8e4d8">atom A</text><text x="135" y="82" fill="#8b93a3" font-size="9" font-weight="400">write: users</text>
+            <rect x="90" y="148" width="90" height="44" rx="5" fill="#10131a" stroke="#f0b03c"/><text x="135" y="167" fill="#e8e4d8">atom B</text><text x="135" y="182" fill="#8b93a3" font-size="9" font-weight="400">write: /settings</text>
+            <rect x="270" y="48" width="90" height="44" rx="5" fill="#10131a" stroke="#7cd6e8"/><text x="315" y="67" fill="#e8e4d8">atom C</text><text x="315" y="82" fill="#8b93a3" font-size="9" font-weight="400">read: users</text>
+            <rect x="450" y="98" width="100" height="44" rx="5" fill="#10131a" stroke="#88d99a"/><text x="500" y="117" fill="#e8e4d8">atom D</text><text x="500" y="132" fill="#8b93a3" font-size="9" font-weight="400">needs A + B</text>
+          </g>
+          <!-- edges -->
+          <g stroke="#5a6172" stroke-width="1.3" marker-end="url(#arr)">
+            <path d="M180 70 H265"/>
+            <path d="M360 70 C410 70 415 108 445 115"/>
+            <path d="M180 170 C280 170 380 132 445 124"/>
+          </g>
+          <text x="222" y="60" font-size="9" fill="#e8646b">read-after-write</text>
+          <!-- frontier -->
+          <line x1="400" y1="20" x2="400" y2="225" stroke="#f0b03c" stroke-dasharray="5 5" opacity=".6"/>
+          <text x="408" y="30" font-size="9" fill="#f0b03c">checkpoint frontier</text>
+          <text x="90" y="225" font-size="9" fill="#5a6172">A and B run at the same time · C starts when A lands · D waits on both</text>
+        </svg>
+      </div>
+      <div class="panel">
+        <h3>what changes because of parallel</h3>
+        <div class="exec-notes">
+          <div class="row"><i></i><span><b>checkpoint shape.</b> a pointer into a list becomes the frontier of the DAG across all live sessions.</span></div>
+          <div class="row c"><i></i><span><b>recovery.</b> re-run every unfinished atom against a recomputed graph. a dead worker is never assumed resumable, and staged journals keep half-landed writes off the ledger.</span></div>
+          <div class="row g"><i></i><span><b>write-back merge.</b> stage 11 folds concurrent results into one ledger. same-file collisions are conflicts to resolve, never silent last-writer-wins.</span></div>
+          <div class="row r"><i></i><span><b>cycle = halt.</b> if the graph loops, it's unschedulable, and it stops at the reconcile gate instead of deadlocking mid-run.</span></div>
+          <div class="row"><i></i><span><b>cost.</b> N workers &#215; full ledger is what kills you. N workers &#215; thin slice is what scales.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- failure edges -->
+  <section class="r r5">
+    <div class="sec-head"><span class="n">04</span><h2>the four failure edges</h2><p>the outside review found the loop had no branch for the failures that actually happen. now they're edges, not improvisation.</p></div>
+    <div class="decisions">
+      <div class="dec fix">
+        <span class="q">E1 · verify fails</span>
+        <h3>a back-edge with a counter that can count</h3>
+        <p>verify-fail routes the atom back to stage 10. the retry counter keys on a normalized error fingerprint, and re-seeing any earlier fingerprint counts as a repeat, so exact repeats and fix-A-breaks-B oscillation both trip the cap. cap hit: atom blocked, routed to the stage 9 gate.</p>
+        <div class="default"><b>closes:</b> the doom loop where each retry produces a slightly different error forever.</div>
+      </div>
+      <div class="dec fix">
+        <span class="q">E2 · a worker dies</span>
+        <h3>timeout, not forever</h3>
+        <p>heartbeat silent past its timeout marks the atom failed. siblings keep running, dependents block, the run closes partial at the gate. recovery re-runs the atom against a recomputed graph; staged journals mean half-landed writes never touch the ledger. if the orchestrator itself dies, the same rule scales up: on revival it sweeps the journals, commits finished work, and re-dispatches the rest. workers are replaceable, the disk is not.</p>
+        <div class="default"><b>closes:</b> the frozen frontier where one dead worker deadlocks the whole run.</div>
+      </div>
+      <div class="dec fix">
+        <span class="q">E3 · the halt gets answered</span>
+        <h3>answers rejoin at the gate</h3>
+        <p>stage 4 gains a fifth class, answer, active whenever pending_input is set. a bare "yes, go ahead" carries back to stage 9 instead of being atomized as a new goal. and every halt pushes a notification, so halted never looks like crashed. <b>the reply forks</b>: approvals rejoin the gate as-is, edits re-run map and conflict-detect first.</p>
+        <div class="default"><b>closes:</b> the loop that ignores your answer and rebuilds the same checklist.</div>
+      </div>
+      <div class="dec fix">
+        <span class="q">E4 · context compacts mid-run</span>
+        <h3>write-ahead dispatch</h3>
+        <p>the log records "dispatched" before a worker starts, so in-flight atoms survive any compaction or restart. dispatch and start are separate events, so a queued worker never reads as dead. only the orchestrator commits to the log, so concurrent appends can't corrupt it.</p>
+        <div class="default"><b>closes:</b> the double-run where a compacted orchestrator re-dispatches work it forgot it started.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ledger -->
+  <section class="r r5">
+    <div class="sec-head"><span class="n">05</span><h2>the nine-layer ledger</h2><p>the memory the loop runs around. loaded by index, written by diff, compacted between loops.</p></div>
+    <div class="ledger">
+      <div class="layer"><span class="lid">L1</span><h3>truth</h3><p>goals and progress. the intent record the whole loop serves.</p><div class="tags"><span>index + hydrate</span><span class="lock">skills: no write</span></div></div>
+      <div class="layer"><span class="lid">L2</span><h3>workflow</h3><p>pages, flows, layout. source of shared-target edges and the three audits.</p><div class="tags"><span>index + hydrate</span></div></div>
+      <div class="layer pinned"><span class="lid">L3</span><h3>rules</h3><p>the law. small, always pinned, every worker carries it. holds the auto/manual default.</p><div class="tags"><span class="hot">pinned every loop</span></div></div>
+      <div class="layer"><span class="lid">L4</span><h3>decisions</h3><p>settled choices. the reversal check reads here; old entries fold into summaries.</p><div class="tags"><span>compacted</span><span class="lock">skills: no write</span></div></div>
+      <div class="layer"><span class="lid">L5</span><h3>dependencies</h3><p>packages, services, and now <b>skill pins</b>. a pinned skill@version behaves like a pinned package.</p><div class="tags"><span class="hot">skill pins live here</span></div></div>
+      <div class="layer"><span class="lid">L6</span><h3>data</h3><p>tables and schema. read/write tags on data targets drive the ordering edges.</p><div class="tags"><span>index + hydrate</span></div></div>
+      <div class="layer"><span class="lid">L7</span><h3>open questions</h3><p>unresolved forks. resolved guesses leave here; the five decisions below live here now.</p><div class="tags"><span>compacted when resolved</span></div></div>
+      <div class="layer"><span class="lid">L8</span><h3>errors</h3><p>what broke and how it was fixed. caps retries, demotes bad skills, and feeds skill promotion.</p><div class="tags"><span class="hot">retry cap source</span><span>skill feedstock</span></div></div>
+      <div class="layer"><span class="lid">L9</span><h3>environment</h3><p>build, deploy, ship parameters, project type. config only. the procedure lives in the skill, never here.</p><div class="tags"><span class="hot">auto-mode filter</span></div></div>
+    </div>
+  </section>
+
+  <!-- subsystems -->
+  <section class="r r6">
+    <div class="sec-head"><span class="n">06</span><h2>the five subsystems</h2><p>services the stages call. none of them outranks a stage.</p></div>
+    <div class="subs">
+      <div class="sub-card" style="--c:var(--orange)">
+        <span class="k">stage 10</span>
+        <h3>scheduler</h3>
+        <p>builds the DAG from stage 8's edges, cycle-checks, runs independent atoms across the worker pool, and keeps the frontier checkpoint current. partial-failure policy is still an open decision.</p>
+      </div>
+      <div class="sub-card" style="--c:var(--green)">
+        <span class="k"><span class="live"></span> projection</span>
+        <h3>tracker</h3>
+        <p><b>one log, two consumers.</b> checkpoints are the write side and stay authoritative on restart; the live board is a read-side projection over the same events, never a second source of truth. per-atom status gets richer: in-progress, which skill step, elapsed. mandatory once stage 10 is parallel.</p>
+      </div>
+      <div class="sub-card" style="--c:var(--amber)">
+        <span class="k">skill manager</span>
+        <h3>skills</h3>
+        <p>acquisition is slow and governed, application is fast and deterministic, evaluation closes the loop.</p>
+        <div class="lifecycle">
+          <span>acquire</span><i>&#8594;</i><span>select</span><i>&#8594;</i><span>apply</span><i>&#8594;</i><span>evaluate</span><i>&#8594;</i><span>refresh</span>
+        </div>
+        <div class="inv">
+          <div><b>I1</b><span>a skill reads intent but <b>writes only its own target artifact</b>. no queueing atoms, no touching mode or prompt.</span></div>
+          <div><b>I2</b><span>skill composition is a <b>DAG with a depth bound</b>. skills compose, skills don't recurse.</span></div>
+          <div><b>I3</b><span>same-error retries are <b>capped by L8</b>: N identical failures, then stop and escalate.</span></div>
+          <div><b>I4</b><span>the manager mutates <b>only L5 pins and telemetry</b>. zero write access to intent layers.</span></div>
+        </div>
+      </div>
+      <div class="sub-card" style="--c:var(--cyan)">
+        <span class="k">principle, four edits</span>
+        <h3>token discipline</h3>
+        <div class="fixes">
+          <div><b>scoped load</b><span>pin L3, index the rest, hydrate only what an atom targets. <b>stage 2</b></span></div>
+          <div><b>diff write-back</b><span>changes against prior state, never full-layer rewrites. <b>stage 11</b></span></div>
+          <div><b>compaction</b><span>hot working set vs cold archive; snapshot + tail on the checkpoint log. <b>between loops</b></span></div>
+          <div><b>thin slices</b><span>each worker gets its targets, the pinned rules, its skill. never nine layers. <b>stage 10</b></span></div>
+        </div>
+      </div>
+      <div class="sub-card wide" style="--c:var(--violet)">
+        <span class="k">system authority, under L3 policy</span>
+        <h3>updater</h3>
+        <p>the system updates itself the way it updates everything else: <b>an update is an atom</b> whose targets are the engine files, and engine files are shared artifacts, so the graph gives it edges to everything and it schedules alone. <b>one dispatch epoch runs on one release</b>: atoms in flight finish on the release that dispatched them, everything the sweep re-dispatches runs on the current one. a loop halted at the gate is an <b>update window</b>, not a blocker: it checkpoints through the respawn path, resumes on the new release, and re-pushes its pending question. a skill can never trigger an update.</p>
+        <div class="fixes">
+          <div><b>lane 1 · rules</b><span>"at the start of every prompt do X" is data, not code. the form or chat request is an <b>entry point, not a write path</b>: it enters at stage 4 as a one-atom update targeting the rules layer, the orchestrator (the only committer) lands it between loops, effective next prompt. gate-free landing is reserved for the channel writer.</span></div>
+          <div><b>lane 2 · section</b><span>"change this part of that workflow" stages a copy of the one file, validates it, swaps it atomically. the replaced file stays beside it until the next clean loop; <b>swap-back is the revert</b>.</span></div>
+          <div><b>lane 3 · engine</b><span>hooks, boot, scripts. stage to a versioned dir, validate there, atomic pointer flip, health probe. <b>health is boot plus one real run</b>: the rollback window closes and the old release is deleted only after a full loop closes clean on the new release, never on boot count alone. the boot sweep counts its own revivals per run; K sweeps of one run without new commits is a failed probe: rollback, halt, notification.</span></div>
+          <div><b>lane 4 · ledger shape</b><span>the ledger's shape version is stamped separately from the release id, and the never-load-newer rule binds to <b>shape, not release</b>, so most releases never block a mid-run device. shape migrations run forward on load and keep the pre-migration copy until N clean loops.</span></div>
+          <div><b>supervisor</b><span>a tiny immutable launcher outside the versioned dirs owns the pointer and the boot counter: it bumps the counter <b>before handing off to any release code</b>, clears it on a clean boot, flips back at two. no release can write it. it consumes signed portal update and rollback intents even when the engine is wedged, and an orchestrator silent past its hang threshold counts as a failed boot.</span></div>
+          <div><b>identity</b><span>release id for ordering, content hash for drift. "am i latest" = compare release id to the channel. hand-edits show as drift in the audit, never silently absorbed.</span></div>
+          <div><b>respawn order</b><span>checkpoint, write the resume intent carrying the target release id, flip, exit, <b>in that order</b>. intent present but pointer unflipped means the crash beat the flip: retry the flip without burning the attempt. the update atom closes environmentally: running release matches the intent target and the probe passes, committed by the orchestrator, <b>exempt from the sweep's re-dispatch</b>.</span></div>
+          <div><b>loop guard</b><span>one attempt per <b>device + release</b>, fingerprinted in L8. env-class failures (store down, receiver unreachable) never burn the attempt and retry with backoff; only procedure-class failures burn it. "wrong release" means older than the intent target; newer via a legitimate channel pull never trips it. a manual portal press is the deliberate second attempt: it re-arms the guard.</span></div>
+          <div><b>probation</b><span>until the probe passes, a new release commits to a <b>staging journal, never the shared ledger</b>; the stage merges when probation ends, and rollback discards it and voids anything that landed. guard bookkeeping lives in a device-local store beside the pointer, readable by any release.</span></div>
+          <div><b>devices</b><span>every run, dispatch record, journal, and resume intent carries its <b>owning device id</b>. a boot sweep touches only its own device's work, and an orphaned run is adopted only after its owner's lease expires, adoption itself a logged, fenced event. rollback is a <b>channel write</b>, a pin, so pull-at-boot converges to it instead of fighting the device.</span></div>
+          <div><b>audit</b><span>the same validation suite the updater runs on staged releases, on demand against live: hash vs manifest, boot checks, hooks registered, env keys, receivers reachable. drift reports, never auto-heals silently.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- modes -->
+  <section class="r r6">
+    <div class="sec-head"><span class="n">07</span><h2>auto vs manual</h2><p>a second axis, orthogonal to new/update/resume/question. it decides how far "done" goes.</p></div>
+    <div class="modes">
+      <div class="mode">
+        <span class="k">manual</span>
+        <h3>the atom you asked for</h3>
+        <ul>
+          <li><i>&#183;</i><span>"build the settings page" is <b>one atom</b>.</span></li>
+          <li><i>&#183;</i><span>done means the core atom passes verify.</span></li>
+          <li><i>&#183;</i><span>completeness work happens when you ask for it.</span></li>
+        </ul>
+      </div>
+      <div class="mode auto">
+        <span class="k">auto</span>
+        <h3>carried all the way</h3>
+        <ul>
+          <li><i>+</i><span>the atom <b>plus every completeness dimension its skills declare</b>, and it stops there. finite menu, no infinite recursion into dark mode, i18n, a11y, forever.</span></li>
+          <li><i>+</i><span>proceeds silently through the whole fan-out. halts only when an expansion would <b>reverse a settled decision (L4)</b> or repeat a known break (L8).</span></li>
+          <li><i>+</i><span>done means <b>every declared dimension closed</b>, and stage 11 enforces it.</span></li>
+        </ul>
+      </div>
+      <div class="fanout">
+        <h4>the bounded fan-out, one UI atom on a web + PWA project</h4>
+        <div class="fan-row">
+          <span class="atom">settings page</span>
+          <span class="arrow">&#8594;</span>
+          <span class="d">mobile breakpoint</span>
+          <span class="d">tablet breakpoint</span>
+          <span class="d">desktop breakpoint</span>
+          <span class="d">portrait / landscape</span>
+          <span class="d">pwa manifest &#183; hoisted, shared</span>
+          <span class="d">app parity</span>
+          <span class="x">native watch app</span>
+        </div>
+        <p><b>menu vs diner:</b> the skill declares the dimensions as data, the mode decides to expand into them. the struck item never appears because no skill declared it and L9 says this project doesn't have one. that line is the whole guardrail.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- portal contract -->
+  <section class="r r6">
+    <div class="sec-head"><span class="n">08</span><h2>the portal contract</h2><p>the web receivers of this spec. projections of the ledger, never a second brain.</p></div>
+    <div class="panel" style="margin-bottom:14px">
+      <h3>census first, then redesign</h3>
+      <p>before any page is drawn, the plan owes a census: <b>every system in play</b> (hooks, scripts, sync store, receivers, notification channel, device registry), <b>every data element that moves</b> (field, writer, reader, store, display surface), and every current page. nothing gets redesigned that isn't on the census. the ledger makes this tractable: L1&#8211;L9 plus the registry, event log, journals, and skill telemetry <b>are the data contract</b>, and every widget below is a projection of one of them. four laws: the portal is a <b>tracker client</b> that renders logged events plus declared timeout rules and never invents state. <b>full parity</b>, every action chat can take, the portal can take. every request carries a <b>device binding</b> and lands in a claim-once queue, so two devices never run the same request. prompts aimed at a project with an active run join a <b>per-project queue</b> consumed at the loop boundary; only answers to a pending halt bypass it, through the answer class.</p>
+    </div>
+    <div class="decisions">
+      <div class="dec fix">
+        <span class="q">P1 · command home</span>
+        <h3>login lands here</h3>
+        <p>the finalized dashboard: live run board (workers, atoms in flight, the frontier), pending halts front and center with one-tap answers that rejoin at the gate, project switcher, and a per-device version strip showing who's on the latest release.</p>
+      </div>
+      <div class="dec fix">
+        <span class="q">P2 · run detail</span>
+        <h3>the loop, live</h3>
+        <p>the ring and rail rendered from real events: per-atom status (in progress, which skill step, elapsed), the stage 9 checklist as an approve-or-edit form, and the close report when the loop lands. <b>the form forks</b>: an approval rejoins the gate as-is; any edit that touches atoms or targets re-runs map and conflict-detect for a fresh checklist, never straight to the scheduler.</p>
+      </div>
+      <div class="dec fix">
+        <span class="q">P3 · prompt console</span>
+        <h3>requests enter from the web</h3>
+        <p>prompts sent here are equal citizens: same stage 4 classification, with mode flag, project target, and directive flags as controls instead of typed syntax. <b>every request names its device</b>: halt answers inherit the halted run's device, new prompts pick a target or fall back to the designated executor in L9. an answer bound to an unreachable device shows as pending delivery, never silently parked.</p>
+      </div>
+      <div class="dec fix">
+        <span class="q">P4 · ledger browser</span>
+        <h3>nine layers, inspectable</h3>
+        <p>decisions with their target refs, open questions as actionable picks, errors with their fingerprints, dependencies with their skill pins. read anything, edit through the loop only.</p>
+      </div>
+      <div class="dec fix">
+        <span class="q">P5 · skills + updates</span>
+        <h3>the maintenance room</h3>
+        <p>pins per project, telemetry with the env-vs-procedure split, channel status per device, and the audit, update, and rollback controls. an update or rollback against a mid-run device <b>drives the run to the gate, then applies via the planned respawn</b>, with queued / halting / applying states visible, never a silent no-op. rollback is a channel pin, so boots converge to it. the rule-edit form <b>submits a request through stage 4</b>, never a direct write.</p>
+      </div>
+      <div class="dec fix">
+        <span class="q">P6 · live indicators</span>
+        <h3>events made visible</h3>
+        <p>a global ribbon per device (alive, running, halted, behind on updates), worker heartbeat dots on the run board, halt badges that push. <b>no synthesized state</b>: every light traces to logged events plus declared timeout rules. devices stamp presence events (release id, state) on boot, on channel pulls, and on idle ticks; anything staler than the tick renders as <b>last seen</b>, never as a guess.</p>
+      </div>
+    </div>
+    <p class="auth-note" style="margin-top:14px">the format rule: <b>one glance is the state of everything, one click is the tool for it.</b> no page requires knowing file paths or internals.</p>
+  </section>
+
+  <!-- open decisions -->
+  <section class="r r6">
+    <div class="sec-head"><span class="n">09</span><h2>five decisions, defaults picked</h2><p>parked in L7 with a working default each. override any of them.</p></div>
+    <div class="decisions">
+      <div class="dec">
+        <span class="q">Q1 · the sharp one</span>
+        <h3>skill provenance</h3>
+        <p>a skill is arbitrary procedure execution, so an external registry is a supply-chain surface. a bad skill is a bad actor inside your loop.</p>
+        <div class="default"><b>default:</b> pin-with-review, never auto-install-latest.</div>
+      </div>
+      <div class="dec">
+        <span class="q">Q2</span>
+        <h3>skills global or per-project first</h3>
+        <p>a shared library implies governance: who edits, how versions roll out.</p>
+        <div class="default"><b>default:</b> per-project first, with a promotion path to global.</div>
+      </div>
+      <div class="dec">
+        <span class="q">Q3</span>
+        <h3>parallel partial-failure policy</h3>
+        <p>one worker dies mid-batch. do independent siblings keep running, and do dependents block or cancel? fail-fast vs fail-open shapes the scheduler and the frontier checkpoint, so it has to be picked now.</p>
+        <div class="default"><b>default:</b> fail-open. siblings continue, dependents block, the run closes partial at the gate.</div>
+      </div>
+      <div class="dec">
+        <span class="q">Q4</span>
+        <h3>auto-mode's halt line</h3>
+        <p>"proceed unless reversing a decision" might be too loose (unwanted work) or too tight (asks constantly, isn't really auto). L4 only grows, so a fuzzy check degrades toward halt-always as history accumulates.</p>
+        <div class="default"><b>default:</b> the reversal check runs only against decisions touching the atom's targets, matched on structured refs, never on compacted summaries.</div>
+      </div>
+      <div class="dec">
+        <span class="q">Q5</span>
+        <h3>what "best results" is measured against</h3>
+        <p>verify-passed isn't the same as good. if the only signal is pass/fail, "best skill" quietly degrades to "skill that doesn't error". decide if a quality signal beyond the binary is needed.</p>
+        <div class="default"><b>default:</b> fault attribution first, env vs procedure, so outages never count against a skill. the quality score itself stays open.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- text spec -->
+  <section class="r r6" id="textspec">
+    <div class="sec-head"><span class="n">10</span><h2>the spec as text</h2><p>the whole system, no graphics. copy it into any session.</p></div>
+    <div class="specbox">
+      <div class="specbar"><span>plain-text definition · failure edges included</span><button id="copyBtn">copy the spec</button></div>
+      <pre id="specText">THE LOOP · COMPILED SPEC · 2026-07-15 (revised after outside review)
+
+WHAT IT IS
+One request in, one verified loop out. Twelve stages run around a
+nine-layer ledger. Folded in: parallel execution, skills, live
+tracking, auto mode, token discipline, defined failure edges,
+self-update, and the portal contract.
+
+AUTHORITY GRADIENT (nothing reaches up)
+1. prompt - sets the goal. only the user writes this level.
+2. mode   - sets how complete (auto / manual).
+3. skill  - sets how. exposes a menu of completeness dimensions.
+            never chooses, never queues work, never edits intent.
+
+STAGES
+1   boot       start the session registry. N workers, each with its
+               own heartbeat + transcript. heartbeat loss is an event
+               the scheduler consumes. crash recovery is a SWEEP, not
+               a reconnection: at boot every heartbeat is stale, so
+               trust only the log + journals. commit finished
+               journals, re-dispatch unfinished atoms to fresh
+               workers against a recomputed graph. agents never
+               phone home.
+2   load       scoped, not full. pin rules (L3) always. index the
+               rest; hydrate only layers an atom targets.
+3   intent     read the request against truth (L1).
+4   mode       classify: new / update / resume / question / answer.
+               "answer" fires whenever pending_input is set and
+               carries the reply straight to the stage 9 gate instead
+               of re-atomizing it as a new goal.
+5   flags      directive scan. auto/manual default lives in L3, a
+               per-request flag overrides it.
+6   atomize    break the request into atoms (a graph, found at 8).
+7   map        resolve exact targets per atom: pages (L2), data (L6),
+               deps/services (L5). new atoms RESERVE their intended
+               paths as claimed targets so files that don't exist yet
+               can still collide.
+7.5 skills     resolve each atom to its pinned skill(s) from L5.
+               deterministic: the pin decides, never "today's best".
+               skill bodies load only into the worker that uses them.
+7.8 fan-out    auto mode expands atoms into the completeness
+               dimensions their skills declare, filtered by project
+               type (L9), BEFORE the graph is computed, so derived
+               atoms get real edges. dimensions carry canonical
+               target paths; the hoist keys on paths, not strings.
+8   graph      conflict-detect over the FULL atom set (core+derived).
+               shared targets become edges, tagged read vs write.
+               undeclared shared writes covered: skills declare
+               side-effect targets (lockfiles, generated files), L9
+               keeps a shared-artifact list auto-added to write sets,
+               stage 7 claims collide like any target. history
+               checks: reversed decisions (L4), past breakage (L8),
+               workflow audits (L2).
+9   reconcile  one checklist out, then halt for input. a cycle in
+               the graph halts here. every halt pushes a
+               notification; halted is never silent. answers rejoin
+               here via the answer class. resolved guesses leave L7,
+               confirmed changes land in L4.
+10  execute    a scheduler, not a loop. dispatch is WRITE-AHEAD: the
+               log records "dispatched" before a worker starts, so a
+               compacted or restarted orchestrator sees in-flight
+               atoms and never double-runs them. dispatch and start
+               are separate events; a queued worker is not a dead
+               one. workers write to per-worker journals; only the
+               orchestrator commits to the log. heartbeat timeout
+               marks the atom failed: siblings keep running,
+               dependents block, the run closes partial at the gate.
+               each worker gets a thin slice (targets + pinned rules
+               + its skill). checkpoint = the DAG frontier.
+11  verify +   assert every atom done or explicitly deferred, every
+    write-back rule honored; auto mode asserts every declared
+               dimension closed. VERIFY-FAIL IS A DEFINED EDGE: the
+               atom routes back to stage 10 with a per-atom counter
+               keyed on a normalized error fingerprint (timestamps,
+               paths, line numbers stripped). re-seeing any earlier
+               fingerprint counts as a repeat, so A-B-A oscillation
+               trips the cap. cap hit: atom blocked, routed to the
+               gate. failures are sorted env-vs-procedure before
+               skill telemetry, so an outage never demotes a good
+               skill. concurrent results merge; same-file collisions
+               are conflicts to resolve, never last-writer-wins.
+               write-back is diffs, not rewrites.
+12  report     goals, what changed, open/blocked, questions, next
+               move. compaction fires between loops, on halt entry,
+               and on size thresholds, so a stalled loop still
+               compacts. checkpoint log folds to snapshot + tail.
+
+LEDGER
+L1 truth        goals + progress. intent. skills cannot write it.
+L2 workflow     pages, flows, layout. audits + shared-target source.
+L3 rules        the law. small. pinned into every worker.
+L4 decisions    settled choices with structured target refs, so the
+                reversal check matches on refs, not summaries.
+L5 dependencies packages, services, skill pins (skill@version).
+L6 data         tables + schema. read/write tags drive ordering.
+L7 open qs      unresolved forks.
+L8 errors       normalized error fingerprints + fixes. retry-cap
+                source, skill demotion and promotion feedstock.
+L9 environment  build/ship parameters, project type, shared-artifact
+                list. config only, never procedure.
+
+SUBSYSTEMS
+scheduler        builds the DAG, cycle-checks, runs the pool, keeps
+                 the frontier current, consumes heartbeat + timeout
+                 events.
+tracker          read-side projection over the same event log the
+                 checkpoints use. never a second source of truth.
+                 pushes on halt and on run close.
+skill manager    acquire > select > apply > evaluate > refresh.
+                 invariants: writes only its own target artifact;
+                 skill composition is a bounded DAG; same-fingerprint
+                 retries capped by L8; mutates only L5 pins +
+                 telemetry.
+token discipline scoped load, diff write-back, compaction, thin
+                 slices per worker.
+updater          system authority under L3 policy. full section
+                 below. a skill can never trigger it.
+
+SELF-UPDATE (the updater)
+identity    release id for ordering + content tree hash for drift.
+            "am i latest" = compare release id to the channel.
+            local hash mismatch = drift: reported by audit, never
+            silently absorbed or auto-healed.
+channel     one writer (the release), many pullers. every device
+            pulls at boot and between loops; devices never push
+            updates to each other. the ledger's SHAPE version is
+            stamped separately from the release id, and the
+            never-load-newer rule binds to shape, not release, so
+            most releases never block a mid-run device. rollback
+            is a channel write (a pin), so pull-at-boot converges
+            to it instead of fighting the device.
+lanes       1 rules edit: "at the start of every prompt do X" is
+              data, not code. the form or chat request is an entry
+              point, not a write path: it enters at stage 4 as a
+              one-atom update targeting the rules layer, landed by
+              the orchestrator (the only committer) between loops,
+              effective next prompt. gate-free landing is reserved
+              for the channel writer.
+            2 section patch: stage a copy of the one file,
+              validate, swap atomically. the replaced file stays
+              beside it until the next clean loop; swap-back is
+              the revert.
+            3 engine update: hooks, boot, scripts. stage to a
+              versioned dir, validate there, atomic pointer flip,
+              health probe. health is boot PLUS one real run: the
+              rollback window closes and the old release is
+              deleted only after a full loop closes clean on the
+              new release, never on boot count alone. the boot
+              sweep counts its own revivals per run; K sweeps of
+              one run without new commits = failed probe:
+              rollback, halt, notification.
+            4 ledger shape: shape migrations run forward on load
+              and keep the pre-migration copy until N clean loops,
+              same retention rule as an old release.
+supervisor  a tiny immutable launcher outside the versioned dirs
+            owns the pointer and the boot counter: it bumps the
+            counter BEFORE handing off to any release code, clears
+            it on a clean boot, flips back at two. no release can
+            write it. it consumes signed portal update/rollback
+            intents even when the engine is wedged, and an
+            orchestrator silent past its hang threshold counts as
+            a failed boot.
+epochs      an update is an atom. engine files are shared
+            artifacts, so it gets edges to everything and
+            schedules alone. one dispatch EPOCH runs on one
+            release: atoms in flight finish on the release that
+            dispatched them, everything the sweep re-dispatches
+            runs on the current one. a loop halted at the gate is
+            an update window, not a blocker: it checkpoints
+            through the respawn path, resumes on the new release,
+            and re-pushes its pending question.
+respawn     fixed order: checkpoint, write the resume intent
+            (target release id + pending_input if halted), flip,
+            exit. intent present but pointer unflipped = the crash
+            beat the flip: retry the flip without burning the
+            attempt. the update atom closes environmentally:
+            running release matches the intent target and the
+            probe passes, committed by the orchestrator, exempt
+            from the sweep's generic re-dispatch.
+loop guard  one attempt per DEVICE + RELEASE, fingerprinted in L8.
+            env-class failures (store down, receiver unreachable)
+            never burn the attempt and retry with backoff; only
+            procedure-class failures burn it. "wrong release" =
+            older than the intent target; newer via a legitimate
+            channel pull never trips it. a manual portal press is
+            the deliberate second attempt: it re-arms the guard.
+probation   until the probe passes, a new release commits to a
+            staging journal, never the shared ledger; the stage
+            merges when probation ends, rollback discards it and
+            voids anything that landed. guard bookkeeping lives in
+            a device-local store beside the pointer, readable by
+            any release.
+devices     every run, dispatch record, journal, and resume intent
+            carries its owning device id. a boot sweep touches
+            only its own device's work; an orphaned run is adopted
+            only after its owner's lease expires, and adoption is
+            a logged, fenced event.
+audit       the same validation suite the updater runs on staged
+            releases, runnable on demand against live: hash vs
+            manifest, boot checks, hooks registered, env keys,
+            receivers reachable. drift reports, never auto-heals.
+
+PORTAL CONTRACT (the web receivers)
+census      before any redesign, inventory: every system in play
+            (hooks, scripts, sync store, receivers, notification
+            channel, device registry), every data element that
+            moves (field, writer, reader, store, display surface),
+            every current page. nothing is redesigned that is not
+            on the census.
+laws        1 the portal is a tracker client. it renders logged
+              events plus declared timeout rules and never invents
+              state.
+            2 full parity: every action chat can take, the portal
+              can take. web prompts are equal citizens through
+              stage 4.
+            3 routing: every request carries a device binding.
+              halt answers inherit the halted run's device; new
+              prompts name a target device or fall back to the
+              designated executor in L9. requests land in a
+              claim-once queue in the sync store (write-ahead
+              claim, same rule as dispatch), so two devices never
+              execute one request. an answer bound to an
+              unreachable device shows as pending delivery, never
+              silently parked.
+            4 boundary: prompts aimed at a project with an active
+              run join a per-project queue, ordered across chat
+              and portal, consumed at the next loop boundary.
+              only pending-halt answers bypass it, via the answer
+              class. portal actions never target a live engine
+              directly: they land durably and are consumed by
+              whichever release boots or runs next.
+pages       command home   login lands here: live run board
+                           (workers, atoms, frontier), pending
+                           halts with one-tap answers that rejoin
+                           at the gate, project switcher,
+                           per-device version strip.
+            run detail     the loop live: per-atom status (in
+                           progress, skill step, elapsed), stage 9
+                           checklist as an approve/edit form. the
+                           form forks: approve rejoins the gate
+                           as-is; any edit that touches atoms or
+                           targets re-runs map + conflict-detect
+                           for a fresh checklist, never straight
+                           to the scheduler. close report.
+            prompt console send requests with mode flag, project
+                           target, device target, directive flags
+                           as controls. halt replies from here
+                           too.
+            ledger browser nine layers inspectable: decisions with
+                           target refs, open questions as picks,
+                           errors with fingerprints, skill pins.
+                           read anything, edit through the loop.
+            skills+updates pins, telemetry (env vs procedure),
+                           channel status per device, audit /
+                           update / rollback controls. update or
+                           rollback against a mid-run device
+                           drives the run to the gate, then
+                           applies via the planned respawn, with
+                           queued/halting/applying visible. the
+                           rule-edit form submits a stage 4
+                           request, never a direct write.
+indicators  global ribbon per device (alive, running, halted,
+            behind on updates), worker heartbeat dots, halt badges
+            that push. devices stamp presence events (release id,
+            state) on boot, channel pulls, and idle ticks; staler
+            than the tick renders as "last seen", never a guess.
+            every light = logged events + declared timeout rules.
+format      one glance = the state of everything. one click = the
+            tool for it. no page requires knowing internals.
+
+MODES
+manual  the atom you asked for. done = core atom passes verify.
+auto    the atom plus every skill-declared dimension, filtered by
+        L9, deduped by canonical path. proceeds silently; halts only
+        on a settled-decision reversal (L4, matched on target refs)
+        or a known-break repeat (L8). done = every declared
+        dimension closed, enforced at stage 11.
+
+FAILURE EDGES
+E1 verify fails      back-edge to stage 10, fingerprint counter,
+                     oscillation counts as repeat, cap routes to gate.
+E2 worker dies       heartbeat timeout marks atom failed. siblings
+                     continue, dependents block, run closes partial.
+                     recovery = idempotent re-run, recomputed graph.
+                     orchestrator death: same rule swept on revival,
+                     finished journals commit, the rest re-dispatch.
+E3 halt answered     answer class rejoins at stage 9. approvals
+                     rejoin as-is; edits re-run map + conflict-
+                     detect first. every halt pushes a
+                     notification.
+E4 mid-run compact   write-ahead dispatch keeps in-flight atoms
+                     visible across compaction/restart. single
+                     committer on the log.
+
+DECISIONS (defaults picked, override any)
+Q1 skill provenance  pin-with-review, never auto-install-latest.
+Q2 skill scope       per-project first, promotion path to global.
+Q3 partial failure   fail-open siblings, dependents block, partial
+                     close at the gate.
+Q4 auto halt line    reversal check only against decisions touching
+                     the atom's targets, matched on structured refs.
+Q5 quality signal    fault attribution first (env vs procedure);
+                     the quality score itself stays open.
+
+TO THE PLANNER (for the codebase receiving this spec)
+Write the spec plan in this order. Verify-before-done applies to
+the plan itself.
+1 census      every system and source the current setup touches,
+              every data element carried anywhere (field, writer,
+              reader, store, display), every existing page and
+              receiver. complete before designing anything.
+2 gap map     census vs this spec, item by item: what exists, what
+              changes, what is new, what dies.
+3 redesign    the portal pages above. every widget traced to the
+              ledger layer or event it projects. every action
+              traced to the stage it enters through. live
+              indicator placement stated per page.
+4 migration   what changes first without breaking what runs. every
+              step is assigned an update lane (rules, section,
+              engine, ledger shape) and is reversible per that
+              lane's rollback rule.
+Hard rules: no invented state, no orphan widgets, no feature
+without its data source named, no action without its stage entry.
+Anything left untraced fails verify.</pre>
+    </div>
+  </section>
+
+  <footer>
+    <span>the loop · compiled spec · 2026-07-15</span>
+    <span>source: design chat + outside review, folded in</span>
+  </footer>
+
+</div>
+<script>
+  const btn = document.getElementById('copyBtn');
+  btn.addEventListener('click', async () => {
+    const t = document.getElementById('specText').innerText;
+    try { await navigator.clipboard.writeText(t); }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = t; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    btn.textContent = 'copied'; btn.classList.add('ok');
+    setTimeout(() => { btn.textContent = 'copy the spec'; btn.classList.remove('ok'); }, 1600);
+  });
+</script>
+</body>
+</html>
